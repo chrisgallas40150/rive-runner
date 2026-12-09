@@ -12,7 +12,7 @@
    PICTURE: le jeu lui-meme, plein cadre dans un boitier violet
    COLOUR and TYPE: nuit violette, pierre blonde, orange couchant; Press Start 2P
    LAYOUT: titre discret, ecran, commandes tactiles, aide clavier */
-:root{color-scheme:dark;--bg:#17132e;--case:#2a2350;--edge:#4a3d86;--ink:#f6ead0;--dim:#b7a9d8;--acc:#f9b27a}
+:root{color-scheme:dark;--bg:#0c0c10;--case:#2a2350;--edge:#4a3d86;--ink:#f6ead0;--dim:#b7a9d8;--acc:#f9b27a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:11px/1.9 "Press Start 2P",monospace;overflow-x:clip;min-height:100svh;display:flex;flex-direction:column;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -39,7 +39,7 @@ kbd{font:9px "Press Start 2P",monospace;background:#2a2350;border:2px solid var(
   <h1>RIVE RUNNER</h1>
 </header>
 <div class="cab">
-  <canvas id="g" width="320" height="180" aria-label="Jeu Rive Runner"></canvas>
+  <canvas id="g" width="960" height="540" aria-label="Jeu Rive Runner"></canvas>
   <div class="pad">
     <button id="bl" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M16 3 6 12l10 9z"/></svg></button>
     <button id="br" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M8 3l10 9-10 9z"/></svg></button>
@@ -68,11 +68,11 @@ kbd{font:9px "Press Start 2P",monospace;background:#2a2350;border:2px solid var(
   <ol id="top"></ol>
   <p class="note" id="note">Chargement du classement…</p>
 </section>
-<p class="help"><span class="k"><kbd>←</kbd> <kbd>→</kbd> ou <kbd>Q</kbd> <kbd>D</kbd> pour changer de couloir · <kbd>Espace</kbd> pour partir · <kbd>P</kbd> pause · <kbd>M</kbd> son.</span> Sur mobile, touche la moitié gauche ou droite de l'écran. Évite piétons, cyclistes et poussettes : les bières ralentissent l'allure, les cafés l'accélèrent. 3 vies.</p>
+<p class="help"><span class="k"><kbd>←</kbd> <kbd>→</kbd> pour changer de couloir · <kbd>Espace</kbd> pour partir · <kbd>P</kbd> pause · <kbd>M</kbd> son.</span> Sur mobile, touche la moitié gauche ou droite de l'écran. Évite piétons, cyclistes et poussettes : les bières ralentissent l'allure, les cafés l'accélèrent, un canelé tous les 100 m redonne une vie. 3 vies.</p>
 
 <script>
 {
-const cv=document.getElementById('g'),ctx=cv.getContext('2d');
+const cv=document.getElementById('g'),vctx=cv.getContext('2d'),LO=document.createElement('canvas');LO.width=320;LO.height=180;const ctx=LO.getContext('2d');
 const W=320,H=180,CX=160,HY=72,CAMH=2,F=170,PY=170,KP=(PY-HY)/CAMH,ZP=F/KP,XW=3.2,MPU=0.47;
 ctx.imageSmoothingEnabled=false;
 
@@ -125,6 +125,7 @@ const LAMP=mk(['.kyk.','kyyyk','kyyyk','.kkk.',...Array(18).fill('..k..'),'.kkk.
 const BEER=mk(['..wwwww...','.wwwwwww..','.kwwwwwk..','.kyyyyykkk','.kyoyyyk.k','.kyoyyyk.k','.kyoyyyk.k','.kyyyyykkk','.kyyyyyk..','.kkkkkkk..'],{k:'#5a3a10',w:'#ffffff',y:'#f5b520',o:'#ffe07a'});
 const CAFE=mk(['...w...w...','..w...w....','...w...w...','kkkkkkkkk..','kwcccccwkkk','kwwwwwwwk.k','kwwrwwwwk.k','kwwwwwwwkkk','.kwwwwwk...','..kkkkk....','kkkkkkkkkk.'],{k:'#3a2418',w:'#ffffff',c:'#6b3a1e',r:'#e8423f'});
 const ICON=new Image();ICON.src='icon-px.png';
+const CANELE=mk(['..kkkkkk..','.kaaaaaak.','kahaaaaaak','kDdDdDdDdk','khDdDdDdDk','kDdDdDdDdk','khDdDdDdDk','.kDdDdDdk.','.kDdDdDdk.','..kkkkkk..'],{k:'#2a0e04',a:'#b8641e',h:'#d88a40',D:'#5a2208',d:'#7e3a12'});
 const HEART=['.kk.kk.','krrkrrk','krrrrrk','.krrrk.','..krk..','...k...'];
 const HRT=mk(HEART,{k:K,r:'#ff4a5a'}),HRT0=mk(HEART,{k:K,r:'#5a5070'});
 
@@ -150,7 +151,7 @@ const clouds=[[20,10,1],[110,22,.7],[190,6,1.2],[60,40,.6],[240,30,.9],[300,15,.
 function cloud(x,y){x=Math.round(x);ctx.fillStyle='#ffffff';ctx.fillRect(x+5,y,9,2);ctx.fillRect(x+2,y+2,16,2);ctx.fillRect(x,y+4,22,2);ctx.fillStyle='#d4e4f2';ctx.fillRect(x+1,y+6,20,1)}
 
 /* ---------- etat du jeu ---------- */
-let state='title',camZ=0,dist=0,elapsed=0,lives=3,lane=0,px=0,anim=0,lastStep=0,inv=0,slow=1,shake=0,obs=[],spawnAt=0,banner=null,lastKm=0,overT=0,best=0,newBest=false,wasMirror=false,beers=0,brs=[],pop=null,diffT=0,spd=5.456,cafes=0,maxSp=0,lastBridge=0,lastPz=0;
+let state='title',camZ=0,dist=0,elapsed=0,lives=3,lane=0,px=0,anim=0,lastStep=0,inv=0,slow=1,shake=0,obs=[],spawnAt=0,banner=null,lastKm=0,overT=0,best=0,newBest=false,wasMirror=false,beers=0,brs=[],pop=null,diffT=0,spd=5.456,cafes=0,maxSp=0,lastCan=0,canes=0,lastBridge=0,lastPz=0;
 try{best=parseFloat(localStorage.getItem('quairunner_best_km'))||0}catch(e){}
 const level=()=>Math.floor(diffT/20);
 const speedNow=()=>(state==='play'?spd:state==='over'?0:4)*slow;
@@ -161,6 +162,7 @@ let ac=null,muted=false;
 function au(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type,v,f2,dl){if(!ac||muted)return;const t=ac.currentTime+(dl||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
 const sfx={lane:()=>tone(660,.05,'square',.035),step:()=>tone(150,.03,'triangle',.05),hit:()=>{tone(320,.35,'sawtooth',.08,50);tone(90,.25,'square',.05,40,.05)},
+  canele:()=>[660,880,1320,1760].forEach((f,i)=>tone(f,.08,'triangle',.06,0,i*.06)),
   cafe:()=>[523,784,1046,1568].forEach((f,i)=>tone(f,.05,'square',.045,0,i*.035)),
   beer:()=>[880,1175,1568].forEach((f,i)=>tone(f,.07,'square',.045,0,i*.05)),
   start:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.09,'square',.05,0,i*.08)),km:()=>[784,1047].forEach((f,i)=>tone(f,.1,'square',.045,0,i*.09)),
@@ -179,7 +181,7 @@ function spawn(){const lv=level(),n=Math.random()<Math.min(.55,.2+lv*.06)?2:1,la
   {const rr=Math.random();if(rr<.32){const free=[-1,0,1].filter(l=>!lanes.includes(l)),L=free.length?pick(free):pick([-1,0,1]),z=camZ+rel+3+Math.random()*3;brs.push({x:L,z,t:Math.random()*6,prev:z-camZ,c:rr>=.1})}}}
 
 /* ---------- logique ---------- */
-function start(){au();state='play';rank=0;renderTop();dist=0;elapsed=0;lives=3;lane=0;inv=0;slow=1;obs=[];brs=[];beers=0;pop=null;diffT=0;spd=5.456;cafes=0;maxSp=0;lastPz=camZ+ZP+20;spawnAt=camZ+2;lastKm=0;newBest=false;banner={s:'PARTEZ !',t:1.4};sfx.start()}
+function start(){au();state='play';rank=0;renderTop();dist=0;elapsed=0;lives=3;lane=0;inv=0;slow=1;obs=[];brs=[];beers=0;pop=null;diffT=0;spd=5.456;cafes=0;maxSp=0;lastPz=camZ+ZP+20;spawnAt=camZ+2;lastKm=0;lastCan=0;canes=0;newBest=false;banner={s:'PARTEZ !',t:1.4};sfx.start()}
 function hitPlayer(){lives--;inv=1.6;slow=.45;shake=.35;sfx.hit();
   if(lives<=0){state='over';overT=0;const p=dist*MPU/1000;if(p>best){best=p;newBest=true;try{localStorage.setItem('quairunner_best_km',String(best))}catch(e){}}if(p>0)addScore(p,maxSp*MPU*3.6);setTimeout(sfx.over,250)}}
 function update(dt){
@@ -193,11 +195,12 @@ function update(dt){
     if(state==='play'&&!o.hit&&inv<=0){const d=.3;if(o.prev>=ZP-d&&rel<=ZP+d&&Math.abs(o.x-px)<o.hw+.28){o.hit=true;hitPlayer()}}
     o.prev=rel}
   obs=obs.filter(o=>{const r=o.z-camZ;return r>1.2&&r<70});
-  for(const b of brs){b.t+=dt;const rel=b.z-camZ;if(state==='play'&&!b.got&&b.prev>=ZP-.35&&rel<=ZP+.35&&Math.abs(b.x-px)<.45){b.got=true;if(b.c){cafes++;diffT+=5;pop={t:.9,s:'CAFE BOOST'};sfx.cafe()}else{beers++;diffT=Math.max(0,diffT-10);pop={t:.9,s:'TRANQUILLE'};sfx.beer()}}b.prev=rel}
+  for(const b of brs){b.t+=dt;const rel=b.z-camZ;if(state==='play'&&!b.got&&b.prev>=ZP-.35&&rel<=ZP+.35&&Math.abs(b.x-px)<.45){b.got=true;if(b.k){if(lives<3){lives++;pop={t:.9,s:'+1 VIE'}}else pop={t:.9,s:'CANELE !'};canes++;sfx.canele()}else if(b.c){cafes++;diffT+=5;pop={t:.9,s:'CAFE BOOST'};sfx.cafe()}else{beers++;diffT=Math.max(0,diffT-10);pop={t:.9,s:'TRANQUILLE'};sfx.beer()}}b.prev=rel}
   brs=brs.filter(b=>!b.got&&b.z-camZ>1.2);if(pop&&(pop.t-=dt)<=0)pop=null;
   if(state==='play'&&camZ>=spawnAt){spawn();spawnAt=camZ+Math.max(4.5,9-level()*.7)+Math.random()*4}
   inv-=dt;shake-=dt;if(banner&&(banner.t-=dt)<=0)banner=null;
-  if(state==='play'){const km=Math.floor(dist*MPU/1000);if(km>lastKm){lastKm=km;banner={s:km*1000+' M !',t:1.6};sfx.km()}
+  if(state==='play'){const hm=Math.floor(dist*MPU/100);if(hm>lastCan){lastCan=hm;const z=camZ+50,ta=tArr(50,0),bl=new Set();for(const o of obs)if(Math.abs(tArr(o.z-camZ,o.v)-ta)<.7)bl.add(Math.round(o.tx));const fr=[-1,0,1].filter(l=>!bl.has(l));brs.push({x:fr.length?pick(fr):0,z,t:0,prev:50,k:true})}
+    const km=Math.floor(dist*MPU/1000);if(km>lastKm){lastKm=km;banner={s:km*1000+' M !',t:1.6};sfx.km()}
     const pz=camZ+ZP+20,m1=((pz%BP)+BP)%BP,m0=((lastPz%BP)+BP)%BP;lastPz=pz;if(m1>m0)for(const[q,tx]of LM)if(m0<q&&m1>=q)banner={s:tx,t:1.8}}
   clouds.forEach(c=>{c.x-=c.s*dt*2.5;if(c.x<-26)c.x=W+4})}
 
@@ -291,7 +294,7 @@ const CAIL=document.createElement('canvas');CAIL.width=40;CAIL.height=58;
 function drawSprites(){const L=[],near=camZ+.35,far=camZ+56;
   for(let n=Math.ceil((near-4)/8);n*8+4<=far;n++){const r=n*8+4-camZ;if(r>.35)L.push({img:LAMP,x:-1.78,rel:r,h:1.9})}
   for(const o of obs){const r=o.z-camZ;if(r>1.2&&r<56)L.push({img:o.fr[Math.floor(o.t)%2],x:o.x,rel:r,h:o.h,sh:1})}
-  for(const b of brs){const r=b.z-camZ;if(r>1.2&&r<56){const k=F/r;L.push({img:b.c?CAFE:BEER,x:b.x,rel:r,h:.5,sh:1,yo:-Math.round((.14+.08*Math.sin(b.t*5))*k)})}}
+  for(const b of brs){const r=b.z-camZ;if(r>1.2&&r<56){const k=F/r;L.push({img:b.k?CANELE:b.c?CAFE:BEER,x:b.x,rel:r,h:.5,sh:1,yo:-Math.round((.14+.08*Math.sin(b.t*5))*k)})}}
   for(let n=Math.floor((camZ-430)/BP);n<=Math.floor((camZ+80-430)/BP);n++){const r=n*BP+430-camZ;if(r>1.5&&r<80)L.push({img:CAIL,x:-3.45,rel:r,h:5.2})}
   L.push({pl:1,rel:ZP});L.sort((a,b)=>b.rel-a.rel);
   for(const it of L){if(it.pl){if(inv>0&&state==='play'&&Math.floor(inv*12)%2)continue;const f=Math.floor(anim)%2;spr(RUN[state==='over'?0:f],px,ZP,1,1,state==='over'?0:-(f?1:0))}
@@ -307,12 +310,16 @@ function drawHUD(){
   if(pop&&state==='play')stx(pop.s,Math.round(CX+px*KP),Math.round(PY-58-(.9-pop.t)*16),1,'#ffe58a','c');
   const blink=Math.floor(performance.now()/450)%2===0;
   if(state==='title'){panel(12,112);if(ICON.complete&&ICON.naturalWidth)ctx.drawImage(ICON,CX-15,17);stx('RIVE RUNNER',CX,45,3,'#ffb27a','c');stx('BORDEAUX - RIVE GAUCHE',CX,65,1,'#fff3c4','c');
-    stx('< > OU Q D : CHANGER DE COULOIR',CX,77,1,'#e8dcff','c');stx('EVITE PIETONS, CYCLISTES, POUSSETTES',CX,85,1,'#e8dcff','c');
-    stx('BIERE = ALLURE RALENTIE',CX,93,1,'#ffe58a','c');stx('CAFE = ALLURE PLUS RAPIDE',CX,101,1,'#ffb27a','c');if(blink)stx('ESPACE OU TOUCHE POUR PARTIR',CX,113,1,'#ffe58a','c')}
-  if(state==='over'){panel(26,100);stx('FIN DE COURSE',CX,33,2,'#ff7a6a','c');stx('DISTANCE '+Math.floor(dist*MPU)+' M',CX,50,1,'#ffe58a','c');stx('VITESSE MAX '+(maxSp*MPU*3.6).toFixed(1)+' KM/H ('+fmtPace(1000/(Math.max(.1,maxSp)*MPU))+'/KM)',CX,60,1,'#ffe58a','c');stx('BIERES '+beers+'   CAFES '+cafes,CX,70,1,'#fff3c4','c');
+    stx('< > : CHANGER DE COULOIR',CX,75,1,'#e8dcff','c');stx('EVITE PIETONS, CYCLISTES, POUSSETTES',CX,82,1,'#e8dcff','c');
+    stx('BIERE = ALLURE RALENTIE',CX,89,1,'#ffe58a','c');stx('CAFE = ALLURE PLUS RAPIDE',CX,96,1,'#ffb27a','c');stx('CANELE (TOUS LES 100 M) = +1 VIE',CX,103,1,'#ff9a6a','c');if(blink)stx('ESPACE OU TOUCHE POUR PARTIR',CX,113,1,'#ffe58a','c')}
+  if(state==='over'){panel(26,100);stx('FIN DE COURSE',CX,33,2,'#ff7a6a','c');stx('DISTANCE '+Math.floor(dist*MPU)+' M',CX,50,1,'#ffe58a','c');stx('VITESSE MAX '+(maxSp*MPU*3.6).toFixed(1)+' KM/H ('+fmtPace(1000/(Math.max(.1,maxSp)*MPU))+'/KM)',CX,60,1,'#ffe58a','c');stx('BIERES '+beers+'  CAFES '+cafes+'  CANELES '+canes,CX,70,1,'#fff3c4','c');
     stx('TEMPS '+fmtPace(elapsed),CX,80,1,'#fff3c4','c');stx(newBest?'NOUVEAU RECORD !':rank?'TOP 5 : '+(rank===1?'1ER':rank+'E')+' PLACE !':'RECORD '+Math.round(best*1000)+' M',CX,92,1,newBest||rank?'#ffe58a':'#9fd0e8','c');
     if(overT>.8&&blink)stx('ESPACE OU TOUCHE POUR REJOUER',CX,108,1,'#ffe58a','c')}
   if(state==='pause'){panel(60,40);stx('PAUSE',CX,68,2,'#ffe58a','c');stx('P OU TOUCHE POUR REPRENDRE',CX,86,1,'#e8dcff','c')}}
+function present(){vctx.imageSmoothingEnabled=false;vctx.drawImage(LO,0,0,960,540);
+  if(!(ICON.complete&&ICON.naturalWidth))return;if(inv>0&&state==='play'&&Math.floor(inv*12)%2)return;
+  const f=Math.floor(anim)%2,yo=state==='over'?0:-(f?1:0),k=KP,hp=k,wp=14*hp/27,x0=Math.round(CX+px*k-wp/2),y0=Math.round(HY+CAMH*k-hp+yo);
+  vctx.drawImage(ICON,Math.round((x0+7*wp/14)*3-15),Math.round((y0+11*hp/27)*3-12))}
 function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();
   if(shake>0)ctx.translate(Math.round((Math.random()-.5)*5),Math.round((Math.random()-.5)*3));
   ctx.drawImage(SKY,0,0);clouds.forEach(c=>cloud(c.x,c.y));drawGround();ctx.drawImage(BANK,0,0);drawBridge();drawWall();drawRail();drawSprites();ctx.restore();drawHUD()}
@@ -348,8 +355,8 @@ renderTop();sbFetchTop();
 function act(d){au();if(state==='play'){const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){lane=n;sfx.lane()}}else if(state==='title'||(state==='over'&&overT>.8))start();else if(state==='pause')state='play'}
 function togglePause(){if(state==='play')state='pause';else if(state==='pause')state='play'}
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'){if(e.key==='Enter')e.target.blur();return}const c=e.code;
-  if(c==='ArrowLeft'||c==='KeyA'||c==='KeyQ'){e.preventDefault();act(-1)}
-  else if(c==='ArrowRight'||c==='KeyD'){e.preventDefault();act(1)}
+  if(c==='ArrowLeft'){e.preventDefault();act(-1)}
+  else if(c==='ArrowRight'){e.preventDefault();act(1)}
   else if(c==='Space'||c==='Enter'){e.preventDefault();if(state!=='play')act(0)}
   else if(c==='KeyP'||c==='Escape')togglePause();
   else if(c==='KeyM'){muted=!muted;au()}});
@@ -358,7 +365,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingC
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')state='pause'});
 
 let last=performance.now();
-function frame(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(state!=='pause')update(dt);render();requestAnimationFrame(frame)}
+function frame(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(state!=='pause')update(dt);render();present();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
 </script>
