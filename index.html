@@ -66,7 +66,7 @@ kbd{font:9px "Press Start 2P",monospace;background:#2a2350;border:2px solid var(
 <section class="board" aria-labelledby="tt">
   <div class="bh"><h2 id="tt">TOP 5</h2><label class="nk">Ton pseudo <input id="nick" maxlength="12" placeholder="Coureur" autocomplete="off"></label></div>
   <ol id="top"></ol>
-  <p class="note">Classement enregistré sur cet appareil. Ton pseudo s'applique aux prochaines courses.</p>
+  <p class="note" id="note">Chargement du classement…</p>
 </section>
 <p class="help"><span class="k"><kbd>←</kbd> <kbd>→</kbd> ou <kbd>Q</kbd> <kbd>D</kbd> pour changer de couloir · <kbd>Espace</kbd> pour partir · <kbd>P</kbd> pause · <kbd>M</kbd> son.</span> Sur mobile, touche la moitié gauche ou droite de l'écran. Évite piétons, cyclistes et poussettes : les bières ralentissent l'allure, les cafés l'accélèrent. 3 vies.</p>
 
@@ -319,20 +319,30 @@ function render(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();
 
 /* ---------- top 5 ---------- */
 const nickEl=document.getElementById('nick'),topEl=document.getElementById('top');
-let nick='',top5=[],rank=0;
+let nick='',top5=[],rank=0,online=false,onlineTop=[];
+const SB_URL='https://puwzsssstyuesbryxppu.supabase.co',SB_KEY='sb_publishable_hFHCk6Dkp0W4jwa9DHpI6g_ugydt8Ba',noteEl=document.getElementById('note');
+const keyOf=n=>String(n||'').trim().toLowerCase();
 try{nick=localStorage.getItem('rr_nick')||'';top5=JSON.parse(localStorage.getItem('rr_top5')||'[]')}catch(e){}
 if(!Array.isArray(top5))top5=[];
 nickEl.value=nick;
 nickEl.addEventListener('input',()=>{nick=nickEl.value.trim().slice(0,12);try{localStorage.setItem('rr_nick',nick)}catch(e){}});
-function renderTop(){topEl.textContent='';
-  if(!top5.length){const li=document.createElement('li');li.className='empty';li.textContent="Aucune course pour l'instant : à toi d'ouvrir le classement.";topEl.append(li);return}
-  top5.forEach((r,i)=>{const li=document.createElement('li');if(state==='over'&&i===rank-1)li.className='me';
+function renderTop(){topEl.textContent='';const list=online?onlineTop:top5;
+  noteEl.textContent=online?'Classement commun à tous les joueurs : meilleur score de chaque pseudo. Ton pseudo s\'applique aux prochaines courses.':'Classement enregistré sur cet appareil (classement en ligne indisponible). Ton pseudo s\'applique aux prochaines courses.';
+  if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent="Aucune course pour l'instant : à toi d'ouvrir le classement.";topEl.append(li);return}
+  list.forEach((r,i)=>{const li=document.createElement('li');if(state==='over'&&i===rank-1)li.className='me';
     const sp=(t,c)=>{const e=document.createElement('span');e.className=c;e.textContent=t;li.append(e)};
     sp(String(i+1),'rk');sp(String(r.n||'Coureur'),'nm');sp(Math.round((Number(r.km)||0)*1000)+' m','km');sp((Number(r.v)||0).toFixed(1)+' km/h max','v');topEl.append(li)})}
 function addScore(km,v){const e={n:nick||'Coureur',km:Math.round(km*100)/100,v:Math.round(v*10)/10,t:Date.now()};
   top5.push(e);top5.sort((a,b)=>b.km-a.km||a.t-b.t);top5=top5.slice(0,5);rank=top5.indexOf(e)+1;
-  try{localStorage.setItem('rr_top5',JSON.stringify(top5))}catch(e2){}renderTop()}
-renderTop();
+  try{localStorage.setItem('rr_top5',JSON.stringify(top5))}catch(e2){}renderTop();
+  const m=Math.floor(km*1000),me=keyOf(e.n);if(m>=1)sbPost(e.n,m,v).then(ok=>ok&&sbFetchTop()).then(()=>{if(online){const i=onlineTop.findIndex(r=>keyOf(r.n)===me&&Math.round(r.km*1000)===m);rank=i+1;renderTop()}})}
+async function sbFetchTop(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+  try{const r=await fetch(SB_URL+'/rest/v1/scores?select=pseudo,metres,vmax,created_at&order=metres.desc,created_at.asc&limit=300',{headers:{apikey:SB_KEY},signal:ctl.signal});
+    if(!r.ok)throw new Error('http '+r.status);const rows=await r.json(),seen=new Set(),out=[];
+    for(const x of Array.isArray(rows)?rows:[]){const k=keyOf(x.pseudo);if(!k||seen.has(k))continue;seen.add(k);out.push({n:String(x.pseudo),km:(Number(x.metres)||0)/1000,v:Number(x.vmax)||0});if(out.length===5)break}
+    onlineTop=out;online=true}catch(err){online=false}finally{clearTimeout(tm)}renderTop()}
+async function sbPost(n,m,v){try{const r=await fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pseudo:String(n).trim().slice(0,12)||'Coureur',metres:Math.min(100000,m),vmax:Math.max(0,Math.min(40,Math.round(v*10)/10))})});return r.ok}catch(err){return false}}
+renderTop();sbFetchTop();
 
 /* ---------- commandes ---------- */
 function act(d){au();if(state==='play'){const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){lane=n;sfx.lane()}}else if(state==='title'||(state==='over'&&overT>.8))start();else if(state==='pause')state='play'}
