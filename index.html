@@ -65,11 +65,12 @@ kbd{border-bottom:2px solid var(--red)}
 #top .v{color:var(--dim);text-align:right;white-space:nowrap;font-size:9px}
 #top li.me{background:var(--red)}#top li.me .rk,#top li.me .v{color:var(--ink)}
 #top li.empty{display:block;color:var(--dim);font-size:10px;line-height:1.8}
+.nkw{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.err{font-size:9px;line-height:1.6;background:var(--red);color:var(--ink);padding:4px 8px;max-width:300px;text-align:right}.err[hidden]{display:none}.nk input.bad{border-color:var(--red);outline:2px solid var(--red)}
 .board .note{margin:10px 0 0;font-size:9px;line-height:1.8;color:var(--dim)}
 @media(max-width:420px){#top li{grid-template-columns:2.4em minmax(0,1fr) auto}#top .v{display:none}}
 </style>
 <section class="board" aria-labelledby="tt">
-  <div class="bh"><h2 id="tt">TOP 20</h2><label class="nk">Ton pseudo <input id="nick" maxlength="12" placeholder="Coureur" autocomplete="off"></label></div>
+  <div class="bh"><h2 id="tt">TOP 20</h2><div class="nkw"><label class="nk">Ton pseudo <input id="nick" maxlength="12" placeholder="Coureur" autocomplete="off"></label><span id="nkerr" class="err" hidden>Pseudo non autorisé : tes scores seront enregistrés sous « Coureur »</span></div></div>
   <ol id="top"></ol>
   <p class="note" id="note">Chargement du classement…</p>
 </section>
@@ -106,25 +107,20 @@ const RSPR=[".....kkkk.....","....khhhhk....","....khhhhk....","....khhhhk....",
 const RPAL={k:K,h:'#3b2414',s:'#e8b48a',r:'#26262c',p:'#3a3a46',w:'#ffffff'};
 const RUN=[mk(RSPR,RPAL),mk(mir(RSPR),RPAL)];
 
-const HF=['...kkkk...','..khhhhk..','..khsshk..','..kssssk..','...kssk...'],HB=['...kkkk...','..khhhhk..','..khhhhk..','..khhhhk..','...kssk...'];
-const BODY=['.kkrrrrkk.','krrrrrrrrk','ksrrrrrrsk','ksrrrrrrsk','ksrrrrrrsk','.kkrrrrkk.','..kppppk..','..kppppk..','..kpkkpk..'];
-const LA=['.kpk..kpk.','.kpk..kpk.','.kpk..kpk.','kkkk..kkkk'],LB=['...kppk...','...kppk...','...kppk...','...kkkk...'];
+const HF=[".....kkkk.....", "....khhhhk....", "....khsshk....", "....kksskk....", "....kssssk....", ".....kssk....."],HB=[".....kkkk.....", "....khhhhk....", "....khhhhk....", "....khhhhk....", "....khhhhk....", ".....kssk....."],BD=["...kkrrrrkk...", "..krrrrrrrrk..", ".ksrrrrrrrrsk.", ".ksrrrrrrrrsk.", ".ksrrrrrrrrsk.", ".ksrrrrrrrrsk.", ".kskrrrrrrksk.", "..kkrrrrrrkk..", "...krrrrrrk..."];
+const PLA=["...kppppppk...", "...kppppppk...", "...kpppkpppk..", "..kpppk.kpppk.", "..kpppk.kpppk.", "..kpppk.kpppk.", "..kpppk.kpppk.", "..kpppk.kpppk.", ".kfffk...kfffk", ".kkkkk...kkkkk"],PLB=["...kppppppk...", "...kppppppk...", "...kppkkppk...", "...kppkkppk...", "...kppkkppk...", "...kppkkppk...", "...kppkkppk...", "...kppkkppk...", "...kffkkffk...", "...kkkk.kkkk.."],SKA=["..kqqqqqqqqk..", "..kqqqqqqqqk..", ".kqqqqqqqqqqk.", ".kkkkkkkkkkkk.", "....ksk..ksk..", "....ksk..ksk..", "....ksk..ksk..", "....ksk..ksk..", "...kffk.kffk..", "...kkkk.kkkk.."],SKB=["..kqqqqqqqqk..", "..kqqqqqqqqk..", ".kqqqqqqqqqqk.", ".kkkkkkkkkkkk.", ".....kskksk...", ".....kskksk...", ".....kskksk...", ".....kskksk...", "....kffkffk...", "....kkkkkkk..."];
 const SH=['#3f7fd6','#e0c020','#3aa55a','#c04ad0','#f08030','#eeeeee','#2ab0b0'],PA=['#2a2a40','#5a3a20','#30508a','#444444','#7a2a3a'],HA=['#2a1a10','#704020','#d8b050','#888888','#111111'],SK=['#f0c8a0','#c08a60','#8a5a3a','#e8b48a'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function pedVariant(){const pal={k:K,r:pick(SH),p:pick(PA),h:pick(HA),s:pick(SK)};
-  return{f:[mk([...HF,...BODY,...LA],pal),mk([...HF,...BODY,...LB],pal)],b:[mk([...HB,...BODY,...LA],pal),mk([...HB,...BODY,...LB],pal)]}}
-const PEDS=Array.from({length:8},pedVariant);
-
-const CTOP=['....kkkk....','...kyyyyk...','..kyyyyyyk..','...kssssk...','...kssssk...','....kssk....','..kkrrrrkk..','.krrrrrrrrk.','ksrrrrrrrrsk','ks.krrrrk.sk','kkggggggggkk'];
-const CTOPB=['....kkkk....','...kyyyyk...','..kyyyyyyk..','...khhhhk...','...khhhhk...','....kssk....','..kkrrrrkk..','.krrrrrrrrk.','ksrrrrrrrrsk','ks.krrrrk.sk','kk.krrrrk.kk'];
-const CLA=['...kppppk...','...kpbbpk...','...kpbbpk...','...kpbbpk...','..kskbbksk..'],CLB=['...kppppk...','..kpkbbkpk..','..kskbbksk..','....kbbk....','....kbbk....'];
-const WF=['.....ww.....','.....kk.....','.....kk.....','.....kk.....','.....kk.....','.....kk.....'],WB=['.....RR.....','.....kk.....','.....kk.....','.....kk.....','.....kk.....','.....kk.....'];
-function cycVariant(){const pal={k:K,y:pick(['#ffd23a','#ff5a5a','#4ad0ff','#ffffff']),r:pick(SH),p:pick(PA),h:pick(HA),s:pick(SK),b:pick(['#d03030','#2a70d0','#30a050']),g:'#9a9aaa',w:'#fff6b0',R:'#ff2a2a'};
-  return{f:[mk([...CTOP,...CLA,...WF],pal),mk([...CTOP,...CLB,...WF],pal)],b:[mk([...CTOPB,...CLA,...WB],pal),mk([...CTOPB,...CLB,...WB],pal)]}}
+const SHOES=['#2a2a2a','#ffffff','#6a4a2a','#3a3a5a'],SKIRT=['#9e1b1d','#2a2a40','#c9bca9','#3a7a5a','#e0a030'];
+function pedVariant(i){const sk=i%3===2,pal={k:K,r:pick(SH),p:pick(PA),h:pick(HA),s:pick(SK),f:pick(SHOES),q:pick(SKIRT)},A=sk?SKA:PLA,B=sk?SKB:PLB;
+  return{f:[mk([...HF,...BD,...A],pal),mk([...HF,...BD,...B],pal)],b:[mk([...HB,...BD,...A],pal),mk([...HB,...BD,...B],pal)]}}
+const PEDS=Array.from({length:9},(_,i)=>pedVariant(i));
+const CT=["......kkkk......", ".....kyyyyk.....", "....kyyyyyyk....", ".....kssssk.....", ".....kssssk.....", "......kssk......", "....kkrrrrkk....", "...krrrrrrrrk...", "..ksrrrrrrrrsk..", ".ksrrrrrrrrrrsk.", ".ks.krrrrrrk.sk.", "kkggggggggggggkk"],CB=["......kkkk......", ".....kyyyyk.....", "....kyyyyyyk....", ".....khhhhk.....", ".....khhhhk.....", "......kssk......", "....kkrrrrkk....", "...krrrrrrrrk...", "..ksrrrrrrrrsk..", ".ksrrrrrrrrrrsk.", ".ks.krrrrrrk.sk.", ".kk.krrrrrrk.kk."],CA=["....kppppppk....", "....kppbbppk....", "...kpppbbpppk...", "...kppkbbkppk...", "...kppkbbkppk...", "..kssk.bb.kssk..", "..kffk.bb.kffk..", "...kk..bb..kk..."],CBL=["....kppppppk....", "....kppbbppk....", "...kpppbbpk.....", "...kppkbbkk.....", "..kppk.bb.kssk..", "..kssk.bb.kffk..", "..kffk.bb..kk...", "...kk..bb......."],WFr=[".......ww.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", "......kkkk......"],WBk=[".......RR.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", ".......kk.......", "......kkkk......"];
+function cycVariant(){const pal={k:K,y:pick(['#ffd23a','#ff5a5a','#4ad0ff','#ffffff']),r:pick(SH),p:pick(PA),h:pick(HA),s:pick(SK),b:pick(['#d03030','#2a70d0','#30a050']),g:'#9a9aaa',w:'#fff6b0',R:'#ff2a2a',f:pick(SHOES)};
+  return{f:[mk([...CT,...CA,...WFr],pal),mk([...CT,...CBL,...WFr],pal)],b:[mk([...CB,...CA,...WBk],pal),mk([...CB,...CBL,...WBk],pal)]}}
 const CYCS=Array.from({length:6},cycVariant);
-
-const STR=['.....kkkk.....','....khhhhk....','....khsshk....','....kssssk....','.....kssk.....','...kkrrrrkk...','..krrrrrrrrk..','..ksrrrrrrsk..','..kskkkkkksk..','..kkcccccckk..','.kcccccccccck.','kcckssssssskck','kccckkkkkkccck','kcccccccccccck','.kcccccccccck.','..kddddddddk..','..kddddddddk..','..kkkkkkkkkk..','..k.k....k.k..','.kkk......kkk.','.kgk......kgk.','..k........k..'];
-const STRS=[['#3a7ac8','#2a5590'],['#e05a8a','#a83a64'],['#5aa05a','#3a7040'],['#8a62d8','#5e40a0']].map(([c,d])=>{const pal={k:K,c,d,r:pick(SH),h:pick(HA),s:pick(SK),g:'#888'};const a=mk(STR,pal);return{f:[a,a]}});
+const STR=["........kkkk........", ".......khhhhk.......", ".......khsshk.......", ".......kksskk.......", ".......kssssk.......", "........kssk........", "......kkrrrrkk......", ".....krrrrrrrrk.....", "....ksrrrrrrrrsk....", "....ksrrrrrrrrsk....", "....kskkkkkkkksk....", "....kkcccccccckk....", "...kcccccccccccck...", "..kcccckkkkkkcccck..", "..kcccksssssskccck..", "..kcccksksskskccck..", "..kcccksssssskccck..", "..kccckwwwwwwkccck..", "..kcccccccccccccck..", "...kddddddddddddk...", "...kddddddddddddk...", "....kddddddddddk....", ".....kkkkkkkkkk.....", ".....k.k....k.k.....", "....k...k..k...k....", "..kkkk......kkkk....", ".kggggk....kggggk...", ".kgkkgk....kgkkgk...", ".kggggk....kggggk...", "..kkkk......kkkk...."];
+const STRS=[['#3a7ac8','#2a5590'],['#e05a8a','#a83a64'],['#5aa05a','#3a7040'],['#8a62d8','#5e40a0']].map(([c,d])=>{const pal={k:K,c,d,r:pick(SH),h:pick(HA),s:pick(SK),g:'#777',w:'#ffffff'};const a=mk(STR,pal);return{f:[a,a]}});
 
 const LAMP=mk(['.kyk.','kyyyk','kyyyk','.kkk.',...Array(18).fill('..k..'),'.kkk.','kkkkk'],{k:'#2a2438',y:'#ffe58a'});
 const BEER=mk(['..wwwww...','.wwwwwww..','.kwwwwwk..','.kyyyyykkk','.kyoyyyk.k','.kyoyyyk.k','.kyoyyyk.k','.kyyyyykkk','.kyyyyyk..','.kkkkkkk..'],{k:'#5a3a10',w:'#ffffff',y:'#f5b520',o:'#ffe07a'});
@@ -337,21 +333,31 @@ const keyOf=n=>String(n||'').trim().toLowerCase();
 try{nick=localStorage.getItem('rr_nick')||'';top5=JSON.parse(localStorage.getItem('rr_top5')||'[]')}catch(e){}
 if(!Array.isArray(top5))top5=[];
 nickEl.value=nick;
-nickEl.addEventListener('input',()=>{nick=nickEl.value.trim().slice(0,12);try{localStorage.setItem('rr_nick',nick)}catch(e){}});
+const BAD_A=['bite','teub','couille','chatte','nichon','salope','putain','petasse','encule','branle','baise','suceur','suceuse','niktamer','merde','connard','connasse','salaud','batard','foutre','bordel','gouine','travelo','bougnoul','youpin','bicot','chinetoque','hitler','fuck','shit','bitch','cunt','pussy','whore','slut','asshole','nigger','nigga','faggot','porn','penis','vagin'];
+const BAD_B=['con','cul','pute','nique','pd','pedale','tapette','fdp','ntm','nazi','negro','negre','dick','cock','ass','anal','sex','viol','pedo','fag'];
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[013457@$]/g,c=>LEET[c]);
+function badNick(n){n=String(n||'');if(!n.trim())return false;const all=norm(n).replace(/[^a-z]/g,'');if(BAD_A.some(w=>all.includes(w))||BAD_B.includes(all))return true;
+  return n.replace(/([a-zà-ÿ])([A-Z])/g,'$1 $2').split(/[^A-Za-zÀ-ÿ0-9@$]+/).map(w=>norm(w).replace(/[^a-z]/g,'')).some(w=>BAD_B.includes(w))}
+const errEl=document.getElementById('nkerr');
+function checkNick(){const b=badNick(nick);nickEl.classList.toggle('bad',b);errEl.hidden=!b}
+const effNick=()=>(nick&&!badNick(nick))?nick:'Coureur';
+checkNick();
+nickEl.addEventListener('input',()=>{nick=nickEl.value.trim().slice(0,12);try{localStorage.setItem('rr_nick',nick)}catch(e){}checkNick()});
 function renderTop(){topEl.textContent='';const list=online?onlineTop:top5;
   noteEl.textContent=online?'Classement commun à tous les joueurs : meilleur score de chaque pseudo. Ton pseudo s\'applique aux prochaines courses.':'Classement enregistré sur cet appareil (classement en ligne indisponible). Ton pseudo s\'applique aux prochaines courses.';
   if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent="Aucune course pour l'instant : à toi d'ouvrir le classement.";topEl.append(li);return}
-  list.forEach((r,i)=>{const li=document.createElement('li');if(state==='over'&&i===rank-1)li.className='me';
+  list.filter(r=>!badNick(r.n)).forEach((r,i)=>{const li=document.createElement('li');if(state==='over'&&i===rank-1)li.className='me';
     const sp=(t,c)=>{const e=document.createElement('span');e.className=c;e.textContent=t;li.append(e)};
     sp(String(i+1),'rk');sp(String(r.n||'Coureur'),'nm');sp(Math.round((Number(r.km)||0)*1000)+' m','km');sp((Number(r.v)||0).toFixed(1)+' km/h max','v');topEl.append(li)})}
-function addScore(km,v){const e={n:nick||'Coureur',km:Math.round(km*100)/100,v:Math.round(v*10)/10,t:Date.now()};
+function addScore(km,v){const e={n:effNick(),km:Math.round(km*100)/100,v:Math.round(v*10)/10,t:Date.now()};
   top5.push(e);top5.sort((a,b)=>b.km-a.km||a.t-b.t);top5=top5.slice(0,20);rank=top5.indexOf(e)+1;
   try{localStorage.setItem('rr_top5',JSON.stringify(top5))}catch(e2){}renderTop();
   const m=Math.floor(km*1000),me=keyOf(e.n);if(m>=1)sbPost(e.n,m,v).then(ok=>ok&&sbFetchTop()).then(()=>{if(online){const i=onlineTop.findIndex(r=>keyOf(r.n)===me&&Math.round(r.km*1000)===m);rank=i+1;renderTop()}})}
 async function sbFetchTop(){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
   try{const r=await fetch(SB_URL+'/rest/v1/scores?select=pseudo,metres,vmax,created_at&order=metres.desc,created_at.asc&limit=1000',{headers:{apikey:SB_KEY},signal:ctl.signal});
     if(!r.ok)throw new Error('http '+r.status);const rows=await r.json(),seen=new Set(),out=[];
-    for(const x of Array.isArray(rows)?rows:[]){const k=keyOf(x.pseudo);if(!k||seen.has(k))continue;seen.add(k);out.push({n:String(x.pseudo),km:(Number(x.metres)||0)/1000,v:Number(x.vmax)||0});if(out.length===20)break}
+    for(const x of Array.isArray(rows)?rows:[]){const k=keyOf(x.pseudo);if(!k||seen.has(k)||badNick(x.pseudo))continue;seen.add(k);out.push({n:String(x.pseudo),km:(Number(x.metres)||0)/1000,v:Number(x.vmax)||0});if(out.length===20)break}
     onlineTop=out;online=true}catch(err){online=false}finally{clearTimeout(tm)}renderTop()}
 async function sbPost(n,m,v){try{const r=await fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pseudo:String(n).trim().slice(0,12)||'Coureur',metres:Math.min(100000,m),vmax:Math.max(0,Math.min(40,Math.round(v*10)/10))})});return r.ok}catch(err){return false}}
 renderTop();sbFetchTop();
